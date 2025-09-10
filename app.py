@@ -66,6 +66,9 @@ translations = {
         'elapsed_time': "Verstrichene Zeit:",
         'checking_again_in': "Erneutes Überprüfen in 30 Sekunden...",
         'logout': "Abmelden",
+        'support': "Support",
+        'privacy': "Datenschutz",
+        'footer_note': "Betrieben von der",
     },
     'en': {
         'title': "Transcription Service",
@@ -105,6 +108,9 @@ translations = {
         'elapsed_time': "Elapsed time:",
         'checking_again_in': "Checking again in 30 seconds...",
         'logout': "Logout",
+        'support': "Support",
+        'privacy': "Privacy",
+        'footer_note': "Operated by the",
     }
 }
 
@@ -124,6 +130,10 @@ API_URL = os.getenv("API_URL")
 FFMPEG_PATH = os.getenv("FFMPEG_PATH") or "ffmpeg"
 TEMP_PATH = os.getenv("TEMP_PATH") or "tmp/transcription-files"
 LOGOUT_URL = os.getenv("LOGOUT_URL")
+SUPPORT_URL = os.getenv("SUPPORT_URL", "https://www.uni-hildesheim.de/sdll/")
+PRIVACY_URL = os.getenv("PRIVACY_URL", "https://www.uni-hildesheim.de/datenschutz/")
+OPERATOR_NAME = os.getenv("OPERATOR_NAME", "SdLL")
+OPERATOR_URL = os.getenv("OPERATOR_URL", "https://www.uni-hildesheim.de/sdll")
 
 # Configurable Whisper models
 WHISPER_MODELS = os.getenv("WHISPER_MODELS", "base,large-v3,large-v3-turbo").split(",")
@@ -454,6 +464,60 @@ def callback_extract_file():
     st.session_state.unique_file_path = unique_file_path
     message_placeholder.empty()
 
+def render_footer():
+    # Reserve space so the sticky footer doesn't overlap content
+    st.markdown('<div style="height:64px"></div>', unsafe_allow_html=True)
+
+    year = time.strftime("%Y")
+    support_label = __( 'support' )
+    privacy_label = __( 'privacy' )
+    footer_note = __('footer_note').format(year=year)
+    operator_html = f'<a href="{OPERATOR_URL}" target="_blank" rel="noopener">{OPERATOR_NAME}</a>'
+    left_html = f"{footer_note} {operator_html}"
+
+    st.markdown(f"""
+    <style>
+      .app-footer {{
+        position: fixed;
+        left: 0; right: 0; bottom: 0;
+        z-index: 1000;
+        background: #f0f2f6;
+        border-top: 1px solid rgba(0,0,0,0.1);
+        padding: 10px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 14px;
+        box-sizing: border-box;
+      }}
+      .app-footer .footer-left {{
+        margin-left: 15rem; /* shift left content to align with sidebar width */
+      }}
+      .app-footer a.button {{
+        text-decoration: none;
+        padding: 8px 12px;
+        border-radius: 6px;
+        border: 1px solid rgba(0,0,0,0.2);
+        background: rgba(0,0,0,0.06);
+        color: black;
+        margin-left: 8px;
+        display: inline-block;
+      }}
+      .app-footer a.button:hover {{ background: rgba(0,0,0,0.12); }}
+
+      /* Make sure footer is above Streamlit's bottom status area on small screens */
+      [data-testid="stStatusWidget"] {{ z-index: 0; }}
+    </style>
+
+    <div class="app-footer">
+      <div class="footer-left">{left_html}</div>
+      <div class="footer-right">
+        <a class="button" href="{SUPPORT_URL}" target="_blank" rel="noopener">{support_label}</a>
+        <a class="button" href="{PRIVACY_URL}" target="_blank" rel="noopener">{privacy_label}</a>
+      </div>
+    </div>
+    """, unsafe_allow_html=True)
+
 
 with st.sidebar:
 
@@ -779,3 +843,5 @@ if st.session_state.status == "SUCCESS" and st.session_state.result:
 
 elif st.session_state.status == "FAILURE" and 'status' in st.session_state.error:
     st.error(f"{__('transcription_failed')} {st.session_state.error.get('error', 'Unknown error')}")
+
+render_footer()
